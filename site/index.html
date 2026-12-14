@@ -21,6 +21,8 @@
 <body>
 
 <canvas id="snow" aria-hidden="true"></canvas>
+<div class="frost hidden" id="frostLayer" aria-hidden="true"></div>
+<button class="chat-fab hidden" id="chatFab" type="button">Open delivery</button>
 
 
 <div class="strip hidden" id="strip">
@@ -48,23 +50,23 @@
     <nav class="top-links" id="topLinks">
       <a href="#about">About</a>
       <a href="#plans">Plans</a>
-      <a href="#booking" id="bookingLink">Times</a>
       <a href="#vouches" id="vouchLink">Vouches</a>
       <a href="#payment">Payment</a>
       <a href="#media" id="mediaLink">Media</a>
       <a href="#terms">Terms</a>
     </nav>
     <a class="btn btn-primary top-cta" id="navDiscord" href="#" target="_blank" rel="noopener">Discord</a>
-    <button class="btn deliver-btn hidden" id="deliverBtn" type="button">Open delivery</button>
     <span class="me hidden" id="meBox"></span>
     <a class="admin-link hidden" id="adminLink" href="admin.html">Admin</a>
   </div>
+  <div class="lights hidden" id="lights" aria-hidden="true"></div>
 </header>
 
 <main>
 
   <div class="hero-shell">
     <div class="hero-backdrop" id="heroBackdrop"></div>
+    <div class="drift hidden" id="drift" aria-hidden="true"></div>
     <div class="wrap hero">
       <div id="heroLockup"></div>
       <h1 id="heroTitle">HAZE BYPASS</h1>
@@ -87,13 +89,6 @@
     <div class="wrap">
       <h2 class="sec">Plans</h2>
       <div id="planGroups"></div>
-    </div>
-  </section>
-
-  <section id="booking" class="hidden">
-    <div class="wrap">
-      <h2 class="sec" id="bookingTitle">Setup times</h2>
-      <div id="bookingRoot"></div>
     </div>
   </section>
 
@@ -152,6 +147,7 @@
 <script src="js/chat.js"></script>
 <script src="js/snow.js"></script>
 <script src="js/booking.js"></script>
+<script src="js/checkout.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

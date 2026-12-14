@@ -96,9 +96,39 @@
   function applyHoliday() {
     if (holiday.enabled !== true) { return; }
     document.documentElement.classList.add("holiday");
+
     if (holiday.snow !== false && window.Snow) {
       snowStop = window.Snow.init(byId("snow"), holiday.snowDensity);
     }
+
+    if (holiday.lights !== false) { hangLights(); }
+    if (holiday.drift !== false) { show("drift"); }
+    if (holiday.frost !== false) { show("frostLayer"); }
+  }
+
+  /* The garland. Bulbs are placed evenly across the strip and each one is
+     given its own colour and its own offset in the blink, so the row never
+     pulses as a single block. */
+  function hangLights() {
+    var strip = byId("lights");
+    if (!strip) { return; }
+
+    var colours = ["#e05c5c", "#6fd3a0", "#8b5cf6", "#e8c46a", "#6fb3e8"];
+    var count = Math.max(10, Math.min(42, Math.round(window.innerWidth / 46)));
+
+    strip.textContent = "";
+
+    for (var i = 0; i < count; i++) {
+      var bulb = el("i");
+      var colour = colours[i % colours.length];
+      bulb.style.left = ((i + 0.5) / count * 100).toFixed(3) + "%";
+      bulb.style.background = colour;
+      bulb.style.boxShadow = "0 0 7px " + colour;
+      bulb.style.animationDelay = ((i % 7) * 0.31).toFixed(2) + "s";
+      strip.appendChild(bulb);
+    }
+
+    show("lights");
   }
 
   function renderCountdown() {
@@ -453,65 +483,20 @@
       return;
     }
 
-    b.disabled = true;
-    var was = b.textContent;
-    b.textContent = "Opening…";
+    if (!window.Checkout) {
+      warn("checkout.js did not load — the order could not be started.");
+      return;
+    }
 
-    window.Session.api("/api/orders", {
-      method: "POST",
-      body: { plan: plan.key, slot: pickedSlot() }
-    }).then(function (data) {
-      b.disabled = false;
-      b.textContent = was;
-      refreshDeliveries();
-      window.Chat.open(data.order.id);
-    }).catch(function (err) {
-      b.disabled = false;
-      b.textContent = was;
-      window.alert(err.message);
-    });
+    // The checkout walks them through time and payment, opens the order,
+    // and the chat opens on the summary it wrote.
+    window.Checkout.open(plan);
   }
 
-  /* The slot chosen in the Times section, if one was, so it travels with
-     the order instead of being retyped in the chat. */
-  function pickedSlot() {
-    var line = byId("bookingRoot")
-      ? byId("bookingRoot").querySelector(".book-line")
-      : null;
-    if (!line || !window.Booking) { return null; }
+  // Called by the checkout once an order exists, so the floating button and
+  // its unread count catch up without a reload.
+  window.onOrderOpened = function () { refreshDeliveries(); };
 
-    var onDay = document.querySelector(".book-days .day.on");
-    var onSlot = document.querySelector(".book-slots .slot.on");
-    if (!onDay || !onSlot) { return null; }
-
-    var text = line.textContent || "";
-    var parsed = parseBookedLine(text);
-    if (!parsed) { return null; }
-
-    parsed.label = text;
-    return parsed;
-  }
-
-  function parseBookedLine(text) {
-    var m = /(\d{1,2})\s+([A-Za-z]{3})[a-z]*,?\s+(\d{1,2}):(\d{2})/.exec(text || "");
-    if (!m) { return null; }
-
-    var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    var mon = MONTHS.indexOf(m[2].charAt(0).toUpperCase() + m[2].slice(1, 3).toLowerCase());
-    if (mon === -1) { return null; }
-
-    var now = new Date();
-    var year = now.getFullYear();
-    if (mon + 1 < now.getMonth() - 5) { year += 1; }
-
-    function p2(n) { return n < 10 ? "0" + n : String(n); }
-
-    return {
-      date: year + "-" + p2(mon + 1) + "-" + p2(Number(m[1])),
-      time: p2(Number(m[3])) + ":" + m[4]
-    };
-  }
 
   function renderPlans() {
     var groups = arr(cfg.planGroups);
@@ -634,64 +619,35 @@
      in them, and opens the most recent one. */
   function refreshDeliveries() {
     var btn = byId("deliverBtn");
-    if (!btn) { return; }
+    var fab = byId("chatFab");
+    var both = [btn, fab].filter(Boolean);
+    if (both.length === 0) { return; }
+
+    function hideBoth() {
+      both.forEach(function (n) { n.classList.add("hidden"); });
+    }
 
     var state = window.STORE_SESSION;
-    if (!state || !state.user) {
-      btn.classList.add("hidden");
-      return;
-    }
+    if (!state || !state.user) { return hideBoth(); }
 
     window.Session.api("/api/orders/mine").then(function (data) {
       var orders = arr(data.orders);
-      if (orders.length === 0) {
-        btn.classList.add("hidden");
-        return;
-      }
+      if (orders.length === 0) { return hideBoth(); }
 
       var unread = 0;
       orders.forEach(function (o) { unread += Number(o.unreadForBuyer) || 0; });
 
-      btn.textContent = "Open delivery";
-      if (unread > 0) { btn.appendChild(el("span", "dot", unread)); }
-
-      btn.onclick = function () { window.Chat.open(orders[0].id); };
-      btn.classList.remove("hidden");
-    }).catch(function () {
-      btn.classList.add("hidden");
-    });
+      both.forEach(function (node) {
+        node.textContent = "Open delivery";
+        if (unread > 0) { node.appendChild(el("span", "dot", unread)); }
+        node.onclick = function () { window.Chat.open(orders[0].id); };
+        node.classList.remove("hidden");
+      });
+    }).catch(hideBoth);
   }
 
-  /* ---------- booking ---------- */
-
-  function renderBooking() {
-    hide("booking");
-    hide("bookingLink");
-
-    var book = cfg.booking;
-    if (!book || book.enabled !== true) { return; }
-
-    var root = byId("bookingRoot");
-    if (!root || !window.Booking) {
-      warn("booking.js did not load — the Setup times section stayed hidden.");
-      return;
-    }
-
-    set("bookingTitle", function (node) {
-      node.textContent = isSet(book.title) ? book.title : "Setup times";
-    });
-
-    var handle = window.Booking.mount(root, book);
-    if (!handle) { return; }
-
-    if (!handle.exactClock) {
-      warn("this browser could not resolve booking.timezone — today's past " +
-           "slots were filtered against the visitor's own clock instead.");
-    }
-
-    show("booking");
-    show("bookingLink");
-  }
+  /* The setup hours no longer sit on the page. They are step two of the
+     checkout, built from the same booking config by checkout.js. */
 
   /* ---------- vouches ----------
      Rendered only from entries present in the config. An empty list takes
@@ -877,7 +833,6 @@
   wireLinks();
   renderAbout();
   renderPlans();
-  renderBooking();
   renderVouches();
   renderPayment();
   renderGallery();
@@ -896,6 +851,54 @@
   function reveal() {
     if (document.body.classList.contains("ready")) { return; }
     document.body.classList.add("ready");
+    armRise();
+  }
+
+  /* Every visible section lifts in once, the moment it is near the viewport.
+     A browser without IntersectionObserver, or a visitor who asked for less
+     motion, gets the whole page shown at once. */
+  function armRise() {
+    var sections = [];
+    var all = document.querySelectorAll("main > section");
+
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].classList.contains("hidden")) { continue; }
+      if (all[i].id === "hero") { continue; }
+      all[i].setAttribute("data-rise", "");
+      sections.push(all[i]);
+    }
+
+    var still = window.matchMedia &&
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (still || !("IntersectionObserver" in window)) {
+      sections.forEach(function (s) { s.classList.add("in"); });
+      return;
+    }
+
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) { return; }
+        entry.target.classList.add("in");
+        seen.unobserve(entry.target);
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.06 });
+
+    sections.forEach(function (s) { seen.observe(s); });
+
+    /* A backstop. A tab that never gets a frame — in the background, or
+       throttled by the browser — gets no callback, and a section must never
+       be left invisible because of it. */
+    window.setTimeout(function () {
+      sections.forEach(function (s) {
+        if (s.classList.contains("in")) { return; }
+        var box = s.getBoundingClientRect();
+        if (box.top < window.innerHeight && box.bottom > 0) {
+          s.classList.add("in");
+          seen.unobserve(s);
+        }
+      });
+    }, 1200);
   }
 
   if (document.fonts && document.fonts.ready && document.fonts.ready.then) {

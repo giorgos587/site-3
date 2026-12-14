@@ -62,6 +62,9 @@ module.exports = {
     private: { label: "Lifetime private", group: "Private", price: 60 }
   },
 
+  // What a buyer may pick at checkout. Anything else is refused.
+  methods: ["PayPal", "Paysafecard"],
+
   // Order states. Revenue counts the two in `earning`.
   statuses: ["open", "paid", "delivered", "cancelled"],
   earning: ["paid", "delivered"],
