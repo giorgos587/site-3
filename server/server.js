@@ -221,33 +221,9 @@ function routeCreateOrder(req, res, user) {
       }
     }
 
-    let method = "";
-    if (typeof body.method === "string" && cfg.methods.indexOf(body.method) !== -1) {
-      method = body.method;
-    }
-
     const order = store.createOrder(user, plan, key, slot);
-    if (method) { store.updateOrder(order.id, { method: method }, ["method"]); }
-
-    /* The opening message is written for them, from what they chose, so the
-       thread starts with the order on the record instead of "hi". */
-    store.addMessage(order, user, openingLine(order, plan, slot, method), false);
-
     H.json(res, 201, { order: trimOrder(order, false) });
   });
-}
-
-function openingLine(order, plan, slot, method) {
-  const lines = [
-    "Order: " + plan.label + " — €" + plan.price
-  ];
-  if (slot && slot.date) {
-    lines.push("Setup: " + slot.date + " " + slot.time + " (Athens time)");
-  } else {
-    lines.push("Setup: no time picked yet");
-  }
-  lines.push("Payment: " + (method || "not chosen yet"));
-  return lines.join("\n");
 }
 
 function trimOrder(order, withMessages) {
@@ -377,22 +353,13 @@ const server = http.createServer((req, res) => {
      what is configured as well, so one request tells you why sign-in is
      refusing without reading the logs. */
   if (p === "/healthz") {
-    const secret = cfg.discord.clientSecret;
     return H.json(res, 200, {
       ok: true,
       discordReady: discord.configured(cfg),
       admins: cfg.adminIds.length,
       orders: store.allOrders().length,
       dataDir: cfg.dataDir,
-      uptimeSeconds: Math.round(process.uptime()),
-
-      /* Enough to diagnose a refused sign-in, and not one character of the
-         secret itself. A length of 64 means the Public Key was copied
-         instead of the Client Secret; 32 is the shape of a real one. */
-      clientId: cfg.discord.clientId,
-      secretLength: secret.length,
-      secretTrimmed: secret === secret.trim(),
-      redirectUri: cfg.discord.redirectUri
+      uptimeSeconds: Math.round(process.uptime())
     });
   }
 
