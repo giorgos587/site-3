@@ -221,9 +221,33 @@ function routeCreateOrder(req, res, user) {
       }
     }
 
+    let method = "";
+    if (typeof body.method === "string" && cfg.methods.indexOf(body.method) !== -1) {
+      method = body.method;
+    }
+
     const order = store.createOrder(user, plan, key, slot);
+    if (method) { store.updateOrder(order.id, { method: method }, ["method"]); }
+
+    /* The opening message is written for them, from what they chose, so the
+       thread starts with the order on the record instead of "hi". */
+    store.addMessage(order, user, openingLine(order, plan, slot, method), false);
+
     H.json(res, 201, { order: trimOrder(order, false) });
   });
+}
+
+function openingLine(order, plan, slot, method) {
+  const lines = [
+    "Order: " + plan.label + " — €" + plan.price
+  ];
+  if (slot && slot.date) {
+    lines.push("Setup: " + slot.date + " " + slot.time + " (Athens time)");
+  } else {
+    lines.push("Setup: no time picked yet");
+  }
+  lines.push("Payment: " + (method || "not chosen yet"));
+  return lines.join("\n");
 }
 
 function trimOrder(order, withMessages) {
