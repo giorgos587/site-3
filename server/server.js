@@ -353,13 +353,22 @@ const server = http.createServer((req, res) => {
      what is configured as well, so one request tells you why sign-in is
      refusing without reading the logs. */
   if (p === "/healthz") {
+    const secret = cfg.discord.clientSecret;
     return H.json(res, 200, {
       ok: true,
       discordReady: discord.configured(cfg),
       admins: cfg.adminIds.length,
       orders: store.allOrders().length,
       dataDir: cfg.dataDir,
-      uptimeSeconds: Math.round(process.uptime())
+      uptimeSeconds: Math.round(process.uptime()),
+
+      /* Enough to diagnose a refused sign-in, and not one character of the
+         secret itself. A length of 64 means the Public Key was copied
+         instead of the Client Secret; 32 is the shape of a real one. */
+      clientId: cfg.discord.clientId,
+      secretLength: secret.length,
+      secretTrimmed: secret === secret.trim(),
+      redirectUri: cfg.discord.redirectUri
     });
   }
 
