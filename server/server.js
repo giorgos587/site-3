@@ -349,6 +349,20 @@ const server = http.createServer((req, res) => {
   const p = url.pathname;
   const method = req.method || "GET";
 
+  /* What the host polls to decide whether this deploy is alive. It says
+     what is configured as well, so one request tells you why sign-in is
+     refusing without reading the logs. */
+  if (p === "/healthz") {
+    return H.json(res, 200, {
+      ok: true,
+      discordReady: discord.configured(cfg),
+      admins: cfg.adminIds.length,
+      orders: store.allOrders().length,
+      dataDir: cfg.dataDir,
+      uptimeSeconds: Math.round(process.uptime())
+    });
+  }
+
   if (p === "/auth/discord" && method === "GET") { return routeAuthStart(req, res); }
   if (p === "/auth/discord/callback" && method === "GET") {
     return void routeAuthCallback(req, res, url);
