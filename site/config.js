@@ -50,6 +50,11 @@ window.STORE_CONFIG = {
     snow: true,
     snowDensity: 44,
 
+    // Στολίδια. Το καθένα σβήνει μόνο του με false.
+    lights: true,          // γιρλάντα με λαμπάκια κάτω από το header
+    drift: true,           // χιόνι καθισμένο στο κάτω μέρος του hero
+    frost: true,           // παγωνιά στις γωνίες της σελίδας
+
     countdownTo: "2026-12-25T00:00:00",
     countdownLabel: "until Christmas",
 

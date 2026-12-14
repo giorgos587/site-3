@@ -502,6 +502,177 @@ h2.sec {
   background: var(--line-hi);
 }
 
+/* ---------- motion ----------
+   Sections lift into place once as they come into view. The class is put on
+   by main.js, which also marks everything visible at once when the visitor
+   asks for reduced motion. */
+
+[data-rise] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  will-change: opacity, transform;
+}
+[data-rise].in {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
+/* Cards inside a section follow it, one after the other. Written as a
+   transition off the hidden state, never as an animation: a page in a
+   background tab can skip an animation and leave the card at zero. */
+[data-rise] .plan,
+[data-rise] .vouch,
+[data-rise] .shot,
+[data-rise] .pay {
+  transition: opacity 0.5s var(--ease), transform 0.5s var(--ease),
+              border-color 0.24s var(--ease), background 0.24s var(--ease),
+              box-shadow 0.24s var(--ease);
+}
+[data-rise]:not(.in) .plan,
+[data-rise]:not(.in) .vouch,
+[data-rise]:not(.in) .shot,
+[data-rise]:not(.in) .pay {
+  opacity: 0;
+  transform: translateY(12px);
+}
+[data-rise].in .plan:nth-child(2),
+[data-rise].in .vouch:nth-child(2),
+[data-rise].in .shot:nth-child(2),
+[data-rise].in .pay:nth-child(2) { transition-delay: 0.07s; }
+[data-rise].in .plan:nth-child(3),
+[data-rise].in .vouch:nth-child(3),
+[data-rise].in .shot:nth-child(3),
+[data-rise].in .pay:nth-child(3) { transition-delay: 0.14s; }
+[data-rise].in .plan:nth-child(4),
+[data-rise].in .vouch:nth-child(4),
+[data-rise].in .shot:nth-child(4),
+[data-rise].in .pay:nth-child(4) { transition-delay: 0.21s; }
+
+/* Hovers get a little travel rather than only a colour change. */
+.plan {
+  transition: border-color 0.24s var(--ease), background 0.24s var(--ease),
+              box-shadow 0.24s var(--ease), transform 0.24s var(--ease);
+}
+.plan:hover { transform: translateY(-3px); }
+
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+
+/* The links in the header grow an underline from the middle out. */
+.top-links a { position: relative; }
+.top-links a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  right: 50%;
+  bottom: -5px;
+  height: 1px;
+  background: var(--accent);
+  transition: left 0.24s var(--ease), right 0.24s var(--ease);
+}
+.top-links a:hover::after { left: 0; right: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-rise] { opacity: 1; transform: none; }
+  [data-rise]:not(.in) .plan,
+  [data-rise]:not(.in) .vouch,
+  [data-rise]:not(.in) .shot,
+  [data-rise]:not(.in) .pay { opacity: 1; transform: none; }
+  .plan:hover, .btn:hover { transform: none; }
+}
+
+/* ---------- holiday trimmings ---------- */
+
+/* The garland under the header. One row of bulbs on a sagging wire, drawn
+   with a repeating gradient so there is no image to load. */
+.lights {
+  position: relative;
+  height: 16px;
+  border-bottom: 1px solid var(--line);
+  background: #0b0910;
+  overflow: hidden;
+}
+.lights::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #2a2338 8%, #2a2338 92%, transparent);
+}
+.lights i {
+  position: absolute;
+  top: 5px;
+  width: 6px;
+  height: 9px;
+  border-radius: 0 0 50% 50%;
+  opacity: 0.85;
+  animation: bulb 3.4s ease-in-out infinite;
+}
+.lights i::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: -3px;
+  width: 4px;
+  height: 3px;
+  background: #241d33;
+}
+
+@keyframes bulb {
+  0%, 100% { opacity: 0.3; filter: brightness(0.7); }
+  50% { opacity: 1; filter: brightness(1.45); }
+}
+
+/* Snow sitting along the bottom of the hero. */
+.drift {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 54px;
+  pointer-events: none;
+  background:
+    radial-gradient(28px 16px at 8% 100%, rgba(233, 230, 245, 0.42), transparent 70%),
+    radial-gradient(40px 20px at 23% 100%, rgba(233, 230, 245, 0.38), transparent 70%),
+    radial-gradient(34px 15px at 41% 100%, rgba(233, 230, 245, 0.42), transparent 70%),
+    radial-gradient(46px 21px at 59% 100%, rgba(233, 230, 245, 0.36), transparent 70%),
+    radial-gradient(30px 17px at 76% 100%, rgba(233, 230, 245, 0.42), transparent 70%),
+    radial-gradient(38px 19px at 92% 100%, rgba(233, 230, 245, 0.38), transparent 70%),
+    linear-gradient(180deg, transparent 58%, rgba(233, 230, 245, 0.30) 100%);
+}
+
+/* Cold in the corners, nothing in the middle. */
+.frost {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 50% at 0% 0%, rgba(139, 122, 246, 0.09), transparent 60%),
+    radial-gradient(70% 50% at 100% 0%, rgba(139, 122, 246, 0.07), transparent 60%),
+    radial-gradient(90% 60% at 50% 100%, rgba(120, 140, 220, 0.06), transparent 65%);
+}
+
+/* A sprig beside every section heading. */
+html.holiday h2.sec::before {
+  content: "\2745";
+  margin-right: 9px;
+  color: var(--accent-ink);
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+/* The countdown earns a little weight in December. */
+html.holiday .countdown { color: var(--accent-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lights i { animation: none; opacity: 0.75; }
+}
+
 /* ---------- admin entry ---------- */
 
 .admin-link {
